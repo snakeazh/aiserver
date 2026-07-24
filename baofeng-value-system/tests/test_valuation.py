@@ -19,6 +19,17 @@ def test_h1_preview_93_102():
     assert h1["simple_annualized_mid_yi"] == 195.0
 
 
+def test_h1_implied_pe():
+    v = build_valuation(price=23.38, market_cap_yi=1714.54, quote_pe_ttm=13.64)
+    pe = v["pe_metrics"]
+    assert pe["available"] is True
+    assert pe["primary_pe"] == 8.79  # 1714.54 / 195
+    assert pe["h1_annualized"]["low"]["pe"] == 9.22
+    assert pe["h1_annualized"]["high"]["pe"] == 8.4
+    assert 10 < pe["ttm_approx"]["mid"]["pe"] < 12
+    assert pe["forward_scenario"]["base"]["pe"] == round(1714.54 / 178.0, 2)
+
+
 def test_price_bands_around_market():
     v = build_valuation(price=23.38)
     bands = v["scenarios"]["base"]["bands"]

@@ -17,9 +17,18 @@ def _print_json(payload: Any) -> None:
 def cmd_snapshot(args: argparse.Namespace) -> int:
     market = fetch_market_bundle(offline=args.offline)
     price = None
+    mcap = None
+    quote_pe = None
     if market.get("quote") and market["quote"].get("price"):
         price = float(market["quote"]["price"])
-    valuation = build_valuation(price=price, offline_price=args.assume_price)
+        mcap = market["quote"].get("market_cap_yi")
+        quote_pe = market["quote"].get("pe_ttm")
+    valuation = build_valuation(
+        price=price,
+        offline_price=args.assume_price,
+        market_cap_yi=float(mcap) if mcap is not None else None,
+        quote_pe_ttm=float(quote_pe) if quote_pe is not None else None,
+    )
     payload = {"market": market, "valuation": valuation}
     if args.save:
         out = JOURNAL_DIR / "latest_snapshot.json"
@@ -31,11 +40,20 @@ def cmd_snapshot(args: argparse.Namespace) -> int:
 
 def cmd_value(args: argparse.Namespace) -> int:
     price = args.price
+    mcap = None
+    quote_pe = None
     if price is None and not args.offline:
         market = fetch_market_bundle(offline=False)
         if market.get("quote") and market["quote"].get("price"):
             price = float(market["quote"]["price"])
-    valuation = build_valuation(price=price, offline_price=args.assume_price or 23.38)
+            mcap = market["quote"].get("market_cap_yi")
+            quote_pe = market["quote"].get("pe_ttm")
+    valuation = build_valuation(
+        price=price,
+        offline_price=args.assume_price or 23.38,
+        market_cap_yi=float(mcap) if mcap is not None else None,
+        quote_pe_ttm=float(quote_pe) if quote_pe is not None else None,
+    )
     if args.plain:
         _print_plain(valuation)
     else:
@@ -74,18 +92,40 @@ def _print_plain(v: dict[str, Any]) -> None:
             f"距买入上限: {g.get('gap_to_buy_ceiling')}"
         )
     h1 = v.get("h1_preview") or {}
+    pe = v.get("pe_metrics") or {}
     if h1.get("available"):
         print()
-        print("--- 2026H1 业绩预告（景气参照，不抬高格雷厄姆V）---")
+        print("--- 2026H1 业绩预告与新PE ---")
         print(
             f"归母净利 {h1['net_profit_yi_low']}–{h1['net_profit_yi_high']} 亿"
             f"（中枢 {h1['net_profit_yi_mid']}）  YoY {h1.get('yoy_growth_pct_low')}%–{h1.get('yoy_growth_pct_high')}%"
         )
-        print(
-            f"扣非 {h1.get('deducted_net_profit_yi_low')}–{h1.get('deducted_net_profit_yi_high')} 亿  "
-            f"Q2约 {h1.get('q2_net_profit_yi_low')}–{h1.get('q2_net_profit_yi_high')} 亿  "
-            f"简单年化中枢 {h1.get('simple_annualized_mid_yi')} 亿"
-        )
+        if pe.get("available") and pe.get("h1_annualized"):
+            ann = pe["h1_annualized"]
+            print(
+                f"市值 {pe.get('market_cap_yi')} 亿 | 行情PE(TTM) {pe.get('quote_pe_ttm')} → "
+                f"H1年化PE 低/中/高: {ann['low']['pe']} / {ann['mid']['pe']} / {ann['high']['pe']}"
+            )
+            print(
+                f"主口径 {pe.get('primary_pe_label')}: {pe.get('primary_pe')}×  "
+                f"(年化净利 {ann['mid']['net_profit_yi']} 亿 / EPS {ann['mid']['eps']})"
+            )
+            ttm = pe.get("ttm_approx") or {}
+            if ttm.get("mid"):
+                print(
+                    f"近似TTM PE 低/中/高: {ttm['low']['pe']} / {ttm['mid']['pe']} / {ttm['high']['pe']}"
+                    f"（TTM净利中枢 {ttm['mid']['net_profit_yi']} 亿）"
+                )
+            fwd = pe.get("forward_scenario") or {}
+            if fwd:
+                print(
+                    "情景远期PE: "
+                    + "  ".join(
+                        f"{fwd[k]['label']}{fwd[k]['pe']}×({fwd[k]['net_profit_yi']}亿)"
+                        for k in ("bear", "base", "bull")
+                        if k in fwd
+                    )
+                )
         print(f"公告日 {h1.get('notice_date')}  |  {h1.get('graham_note')}")
     print()
     print("--- 辅助：价差情景 PE 带 ---")

@@ -255,7 +255,97 @@ def summarize_h1_preview(baseline: dict[str, Any] | None = None) -> dict[str, An
     }
 
 
-def build_valuation(price: float | None = None, offline_price: float | None = None) -> dict[str, Any]:
+def compute_pe_metrics(
+    price: float | None,
+    shares_yi: float,
+    h1_preview: dict[str, Any],
+    scenarios: dict[str, dict[str, Any]],
+    baseline: dict[str, Any] | None = None,
+    market_cap_yi: float | None = None,
+    quote_pe_ttm: float | None = None,
+) -> dict[str, Any]:
+    """按半年报预告重算 PE：简单年化、近似TTM、情景远期。"""
+    b = baseline or load_baseline()
+    if price is None:
+        return {"available": False, "reason": "缺少现价"}
+    mcap = market_cap_yi if market_cap_yi is not None else round(price * shares_yi, 2)
+
+    def _pe(np_yi: float) -> float | None:
+        if not np_yi or np_yi <= 0:
+            return None
+        return round(mcap / np_yi, 2)
+
+    def _eps(np_yi: float) -> float:
+        return round(np_yi / shares_yi, 3)
+
+    out: dict[str, Any] = {
+        "available": True,
+        "price": price,
+        "shares_yi": shares_yi,
+        "market_cap_yi": mcap,
+        "quote_pe_ttm": quote_pe_ttm,
+        "method_notes": {
+            "h1_annualized": "PE = 市值 / (H1归母净利 × 2)；假设下半年业绩不弱于上半年",
+            "ttm_approx": "PE = 市值 / (上年H2净利 + 本年H1预告净利)",
+            "forward_scenario": "PE = 市值 / 全年情景净利",
+        },
+    }
+
+    if h1_preview.get("available"):
+        low = float(h1_preview["net_profit_yi_low"])
+        mid = float(h1_preview["net_profit_yi_mid"])
+        high = float(h1_preview["net_profit_yi_high"])
+        ann = {
+            "low": {"net_profit_yi": low * 2, "eps": _eps(low * 2), "pe": _pe(low * 2)},
+            "mid": {"net_profit_yi": mid * 2, "eps": _eps(mid * 2), "pe": _pe(mid * 2)},
+            "high": {"net_profit_yi": high * 2, "eps": _eps(high * 2), "pe": _pe(high * 2)},
+        }
+        out["h1_annualized"] = ann
+        out["primary_pe"] = ann["mid"]["pe"]
+        out["primary_pe_label"] = "H1中枢简单年化PE"
+        out["primary_eps"] = ann["mid"]["eps"]
+
+        # 近似 TTM：2025全年 - 2025H1 + 2026H1
+        annual = {row["period"]: row for row in b["financials"].get("annual", [])}
+        quarterly = {row["period"]: row for row in b["financials"].get("quarterly", [])}
+        fy_prev = annual.get("2025", {}).get("net_profit_yi")
+        h1_prev = quarterly.get("2025H1", {}).get("net_profit_yi")
+        if fy_prev is not None and h1_prev is not None:
+            h2_prev = float(fy_prev) - float(h1_prev)
+            ttm = {
+                "h2_prev_yi": round(h2_prev, 2),
+                "low": {"net_profit_yi": round(h2_prev + low, 2), "pe": _pe(h2_prev + low)},
+                "mid": {"net_profit_yi": round(h2_prev + mid, 2), "pe": _pe(h2_prev + mid)},
+                "high": {"net_profit_yi": round(h2_prev + high, 2), "pe": _pe(h2_prev + high)},
+            }
+            out["ttm_approx"] = ttm
+        else:
+            out["ttm_approx"] = {"available": False}
+    else:
+        out["h1_annualized"] = None
+        out["primary_pe"] = None
+        out["primary_pe_label"] = None
+        out["ttm_approx"] = {"available": False}
+
+    fwd = {}
+    for key in ("bear", "base", "bull"):
+        sc = scenarios[key]
+        fwd[key] = {
+            "label": sc["label"],
+            "net_profit_yi": sc["net_profit_yi"],
+            "eps": _eps(sc["net_profit_yi"]),
+            "pe": _pe(sc["net_profit_yi"]),
+        }
+    out["forward_scenario"] = fwd
+    return out
+
+
+def build_valuation(
+    price: float | None = None,
+    offline_price: float | None = None,
+    market_cap_yi: float | None = None,
+    quote_pe_ttm: float | None = None,
+) -> dict[str, Any]:
     baseline = load_baseline()
     shares = baseline["shares"]["total_shares_yi"]
     pe_bands = baseline["pe_bands"]
@@ -275,12 +365,22 @@ def build_valuation(price: float | None = None, offline_price: float | None = No
     graham = compute_graham(px, scenario_views, baseline)
     spread = compute_spread(baseline=baseline)
     h1_preview = summarize_h1_preview(baseline)
+    pe_metrics = compute_pe_metrics(
+        price=px,
+        shares_yi=shares,
+        h1_preview=h1_preview,
+        scenarios=scenario_views,
+        baseline=baseline,
+        market_cap_yi=market_cap_yi,
+        quote_pe_ttm=quote_pe_ttm,
+    )
 
     result: dict[str, Any] = {
         "shares_yi": shares,
         "pe_bands": pe_bands,
         "scenarios": scenario_views,
         "h1_preview": h1_preview,
+        "pe_metrics": pe_metrics,
         "consensus_ref": baseline.get("consensus_ref"),
         "capacity": baseline.get("capacity"),
         "financials": baseline.get("financials"),

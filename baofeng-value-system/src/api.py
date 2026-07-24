@@ -44,12 +44,21 @@ def api_market(offline: bool = False) -> dict:
 def api_valuation(offline: bool = False, price: float | None = None) -> dict:
     px = price
     market = None
+    mcap = None
+    quote_pe = None
     if px is None and not offline:
         market = fetch_market_bundle(offline=False)
         q = market.get("quote") or {}
         if q.get("price") is not None:
             px = float(q["price"])
-    valuation = build_valuation(price=px, offline_price=23.38 if offline and px is None else px)
+        mcap = q.get("market_cap_yi")
+        quote_pe = q.get("pe_ttm")
+    valuation = build_valuation(
+        price=px,
+        offline_price=23.38 if offline and px is None else px,
+        market_cap_yi=float(mcap) if mcap is not None else None,
+        quote_pe_ttm=float(quote_pe) if quote_pe is not None else None,
+    )
     return {"market": market, "valuation": valuation}
 
 

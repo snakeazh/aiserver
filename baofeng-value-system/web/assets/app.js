@@ -78,16 +78,31 @@ function renderGraham(g) {
   $("#graham-hint").innerHTML = `<span class="${pillClass(kind)}" style="margin-right:0.5rem">${status || "—"}</span>${msg}`;
 }
 
-function renderH1Preview(h1) {
+function renderH1Preview(h1, pe) {
   const el = $("#h1-hint");
   if (!h1?.available) {
     el.textContent = "暂无半年报预告数据";
     return;
   }
+  let peLine = "";
+  if (pe?.available && pe.h1_annualized) {
+    const a = pe.h1_annualized;
+    const t = pe.ttm_approx || {};
+    peLine =
+      `<div style="margin-top:0.45rem"><strong>新PE</strong> H1年化 低/中/高：` +
+      `<span class="num">${fmt(a.low.pe, 2)} / ${fmt(a.mid.pe, 2)} / ${fmt(a.high.pe, 2)}</span>` +
+      ` · 主口径 <strong>${fmt(pe.primary_pe, 2)}×</strong>` +
+      (t.mid
+        ? ` · 近似TTM ${fmt(t.low.pe, 2)} / ${fmt(t.mid.pe, 2)} / ${fmt(t.high.pe, 2)}`
+        : "") +
+      `</div>` +
+      `<div class="meta-line">远期情景PE：悲观 ${fmt(pe.forward_scenario?.bear?.pe, 2)}× · 基准 ${fmt(pe.forward_scenario?.base?.pe, 2)}× · 乐观 ${fmt(pe.forward_scenario?.bull?.pe, 2)}×</div>`;
+  }
   el.innerHTML =
     `<strong>2026H1预告</strong> 归母净利 <span class="num">${fmt(h1.net_profit_yi_low, 0)}–${fmt(h1.net_profit_yi_high, 0)}</span> 亿` +
     `（中枢 ${fmt(h1.net_profit_yi_mid, 1)}）· Q2约 ${fmt(h1.q2_net_profit_yi_low, 1)}–${fmt(h1.q2_net_profit_yi_high, 1)} 亿` +
     ` · 简单年化 ${fmt(h1.simple_annualized_mid_yi, 0)} 亿` +
+    peLine +
     `<div class="meta-line" style="margin-top:0.35rem">${h1.graham_note}</div>`;
 }
 
@@ -190,7 +205,8 @@ function paintValuation(payload) {
     changeEl.className = `change ${chg > 0 ? "up" : chg < 0 ? "down" : "flat"}`;
   }
   $("#mcap").textContent = fmt(quote?.market_cap_yi ?? (v.price && v.shares_yi ? v.price * v.shares_yi : null), 0);
-  $("#pe").textContent = fmt(quote?.pe_ttm, 1);
+  $("#pe-quote").textContent = fmt(quote?.pe_ttm ?? v.pe_metrics?.quote_pe_ttm, 1);
+  $("#pe").textContent = fmt(v.pe_metrics?.primary_pe, 2);
   $("#zone").textContent = g.status || "—";
   $("#mos").textContent = g.actual_mos_pct != null ? `${g.actual_mos_pct}%` : "—";
 
@@ -198,7 +214,7 @@ function paintValuation(payload) {
   paintFlowSignal(market?.flow);
   paintSpread(v.spread);
   renderGraham(g);
-  renderH1Preview(v.h1_preview);
+  renderH1Preview(v.h1_preview, v.pe_metrics);
   renderBands(v.scenarios.base.bands);
   renderScenarios(v.scenarios);
   renderFlow(market?.flow);
