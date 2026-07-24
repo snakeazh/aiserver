@@ -13,7 +13,7 @@
   <div class="wrap">
     <header class="brand">
       <h1>宝丰能源<span>价值投资体系</span></h1>
-      <p class="tag">把煤–烯烃价差、盈利桥与 PE 带宽收成一条决策链；每日只看价格、资金、价差三盏灯。</p>
+      <p class="tag">格雷厄姆安全边际为买入硬门槛：先保守估算内在价值 V，仅当市价 ≤ V×(1−1/3) 且跌破格雷厄姆数字时才加仓。</p>
     </header>
 
     <div class="toolbar">
@@ -31,7 +31,7 @@
           · 市值 <span id="mcap">—</span> 亿
           · PE(TTM) <span id="pe">—</span>
         </div>
-        <div class="meta-line">主情景区位 <strong id="zone">—</strong> · 安全边际 <strong id="mos">—</strong></div>
+        <div class="meta-line">格雷厄姆 <strong id="zone">—</strong> · 实际 MOS <strong id="mos">—</strong></div>
       </article>
       <article class="panel">
         <div class="kicker">指标一 · 价格</div>
@@ -55,15 +55,12 @@
 
     <section class="grid-2">
       <article class="panel">
-        <h2>估值带 · 基准情景</h2>
-        <div class="band-bar" id="band-bar"></div>
+        <h2>格雷厄姆 · 安全边际闸门</h2>
+        <div class="band-bar" id="graham-bar"></div>
         <table>
-          <thead>
-            <tr><th>情景</th><th>净利(亿)</th><th>合理中轴</th><th>现价区位</th><th>MOS</th></tr>
-          </thead>
-          <tbody id="scenario-body"></tbody>
+          <tbody id="graham-body"></tbody>
         </table>
-        <div class="hint" id="position-hint">仓位提示加载中…</div>
+        <div class="hint" id="graham-hint">加载中…</div>
       </article>
       <article class="panel">
         <h2>主力资金 · 近况</h2>
@@ -73,18 +70,19 @@
 
     <section class="grid-2">
       <article class="panel">
-        <h2>体系文档</h2>
-        <div class="tabs" id="doc-tabs">
-          <button data-doc="business" class="active">商业模式</button>
-          <button data-doc="valuation">估值</button>
-          <button data-doc="monitoring">监控</button>
-          <button data-doc="decision">决策</button>
-        </div>
-        <pre class="doc" id="doc-view">加载中…</pre>
+        <h2>辅助估值带 · 基准情景</h2>
+        <div class="band-bar" id="band-bar"></div>
+        <table>
+          <thead>
+            <tr><th>情景</th><th>净利(亿)</th><th>合理中轴</th><th>现价区位</th><th>相对中轴</th></tr>
+          </thead>
+          <tbody id="scenario-body"></tbody>
+        </table>
+        <div class="hint" id="position-hint">仓位提示加载中…</div>
       </article>
       <article class="panel">
         <h2>录入价差</h2>
-        <p class="meta-line">更新 PE / PP / 煤价后，价差灯与仓位提示会重算。</p>
+        <p class="meta-line">价差影响情景盈利与仓位细项；不能绕过格雷厄姆 MOS 开仓。</p>
         <form id="spread-form">
           <div class="form-row">
             <label>日期<input name="as_of" required placeholder="2026-07-24" /></label>
@@ -101,8 +99,19 @@
       </article>
     </section>
 
+    <section class="panel" style="margin-bottom:1.75rem;">
+      <h2>体系文档</h2>
+      <div class="tabs" id="doc-tabs">
+        <button data-doc="business" class="active">商业模式</button>
+        <button data-doc="valuation">估值(MOS)</button>
+        <button data-doc="monitoring">监控</button>
+        <button data-doc="decision">决策</button>
+      </div>
+      <pre class="doc" id="doc-view">加载中…</pre>
+    </section>
+
     <p class="footer">
-      本看板与 <code>python -m src.cli</code> 共用同一估值引擎。仅供研究与自我纪律约束，不构成投资建议。<br />
+      买入纪律遵循格雷厄姆安全边际；本看板与 <code>python -m src.cli</code> 共用同一引擎。仅供研究与自我纪律约束，不构成投资建议。<br />
       数据接口：腾讯行情 / 东方财富资金流；价差需手工或外部报价更新。
     </p>
   </div>

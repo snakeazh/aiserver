@@ -37,6 +37,47 @@ function renderBands(baseBands) {
   `;
 }
 
+function renderGraham(g) {
+  const bar = $("#graham-bar");
+  bar.innerHTML = `
+    <div class="band-seg cheap">买入上限 P*<strong>${fmt(g.buy_ceiling)}</strong></div>
+    <div class="band-seg fair">Appraised V<strong>${fmt(g.appraised_v)}</strong></div>
+    <div class="band-seg rich">Graham#<strong>${fmt(g.graham_number)}</strong></div>
+    <div class="band-seg bubble">要求 MOS<strong>${fmt(g.required_mos_pct, 1)}%</strong></div>
+  `;
+
+  const body = $("#graham-body");
+  const rows = [
+    ["归一化 EPS", `${fmt(g.normalized_eps, 3)}（${(g.normalized_eps_periods || []).join("/")}）`],
+    ["V_graham / V_bear", `${fmt(g.v_graham)} / ${fmt(g.v_bear)}（取较低为 V）`],
+    ["实际 MOS", g.actual_mos_pct != null ? `${fmt(g.actual_mos_pct, 1)}%` : "—"],
+    ["距买入上限", g.gap_to_buy_ceiling != null ? fmt(g.gap_to_buy_ceiling) : "—"],
+    ["状态", g.status || "—"],
+    ["可加仓", g.can_buy ? "是（PASS 且 ≤ Graham Number）" : "否"],
+  ];
+  body.innerHTML = rows
+    .map(([k, val]) => `<tr><th style="width:42%">${k}</th><td class="num">${val}</td></tr>`)
+    .join("");
+
+  const status = g.status;
+  let kind = "warn";
+  let msg = g.rule || "";
+  if (status === "PASS" && g.can_buy) {
+    kind = "ok";
+    msg = `PASS：现价低于买入上限 ${fmt(g.buy_ceiling)}，满足约 ${fmt(g.required_mos_pct, 1)}% 安全边际，可进入加仓清单。`;
+  } else if (status === "PASS" && !g.can_buy) {
+    kind = "warn";
+    msg = `MOS 折扣已够，但现价高于 Graham Number ${fmt(g.graham_number)}，仍禁止加仓。`;
+  } else if (status === "HOLD") {
+    kind = "warn";
+    msg = `HOLD：现价在买入上限与保守价值之间（P* ${fmt(g.buy_ceiling)} ~ V ${fmt(g.appraised_v)}），持有可留，禁止加仓。`;
+  } else if (status === "FAIL") {
+    kind = "bad";
+    msg = `FAIL：现价高于保守内在价值 ${fmt(g.appraised_v)}（实际 MOS ${fmt(g.actual_mos_pct, 1)}%），不加仓并评估减仓。`;
+  }
+  $("#graham-hint").innerHTML = `<span class="${pillClass(kind)}" style="margin-right:0.5rem">${status || "—"}</span>${msg}`;
+}
+
 function renderScenarios(scenarios) {
   const body = $("#scenario-body");
   body.innerHTML = "";
@@ -121,8 +162,8 @@ function paintSpread(spread) {
 function paintValuation(payload) {
   const { market, valuation } = payload;
   const quote = market?.quote || null;
-  const flow = market?.flow || valuation && null;
   const v = valuation;
+  const g = v.graham || {};
 
   $("#fetched-at").textContent = `更新于 ${market?.fetched_at || new Date().toLocaleString()}`;
   $("#price").textContent = quote ? fmt(quote.price) : fmt(v.price);
@@ -137,12 +178,13 @@ function paintValuation(payload) {
   }
   $("#mcap").textContent = fmt(quote?.market_cap_yi ?? (v.price && v.shares_yi ? v.price * v.shares_yi : null), 0);
   $("#pe").textContent = fmt(quote?.pe_ttm, 1);
-  $("#zone").textContent = v.primary_zone || "—";
-  $("#mos").textContent = v.primary_mos_pct != null ? `${v.primary_mos_pct}%` : "—";
+  $("#zone").textContent = g.status || "—";
+  $("#mos").textContent = g.actual_mos_pct != null ? `${g.actual_mos_pct}%` : "—";
 
   paintPriceSignal(quote);
   paintFlowSignal(market?.flow);
   paintSpread(v.spread);
+  renderGraham(g);
   renderBands(v.scenarios.base.bands);
   renderScenarios(v.scenarios);
   renderFlow(market?.flow);
@@ -150,9 +192,10 @@ function paintValuation(payload) {
   const hint = v.position_hint;
   if (hint) {
     $("#position-hint").textContent =
-      `${hint.action} · 相对单票上限建议仓位 ${hint.target_of_single_cap_pct_range[0]}–${hint.target_of_single_cap_pct_range[1]}%` +
+      `${hint.action} · 格雷厄姆 ${hint.graham_status}` +
+      ` · 相对单票上限建议 ${hint.target_of_single_cap_pct_range[0]}–${hint.target_of_single_cap_pct_range[1]}%` +
       `（单票上限 ${hint.single_name_cap_pct}%，默认分 ${hint.tranche_default} 笔）` +
-      ` · 现价落入合理中轴所需净利约 ${fmt(v.implied_np_for_fair_mid_yi, 1)} 亿`;
+      ` · P* ${fmt(hint.buy_ceiling)} / V ${fmt(hint.appraised_v)}`;
   }
 }
 
@@ -161,7 +204,6 @@ async function refresh(offline = false) {
   const res = await fetch(url);
   if (!res.ok) throw new Error("估值接口失败");
   const data = await res.json();
-  // offline endpoint may not include market quote
   if (!data.market) {
     data.market = { fetched_at: new Date().toLocaleString(), quote: null, flow: { available: false } };
   }
@@ -195,5 +237,5 @@ $("#spread-form").addEventListener("submit", async (e) => {
   await refresh(false);
 });
 
-loadDoc("business");
+loadDoc("valuation");
 refresh(false).catch(() => refresh(true));

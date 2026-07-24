@@ -6,8 +6,8 @@
     "secid": "1.600989",
     "currency": "CNY",
     "as_of": "2026-07-24",
-    "version": "2026.07.1",
-    "notes": "基线来自2025年报与2026一季报公开数据及体系内假设，非投资建议。"
+    "version": "2026.07.2",
+    "notes": "基线来自2025年报与2026一季报公开数据及体系内假设；买入纪律以格雷厄姆安全边际为硬门槛。非投资建议。"
   },
   "shares": {
     "total_shares_yi": 73.3336,
@@ -86,6 +86,22 @@
     "rich_min": 15,
     "rich_max": 20,
     "bubble_min": 20
+  },
+  "graham": {
+    "required_mos_pct": 33.3,
+    "comment": "经典约1/3安全边际：买入上限 = Appraised V × (1 - required_mos_pct/100)",
+    "normalized_eps_periods": ["2024", "2025"],
+    "bps": 7.11,
+    "bps_as_of": "2026Q1",
+    "no_growth_pe": 8.5,
+    "growth_coefficient": 2.0,
+    "assumed_growth_pct": 5.0,
+    "aaa_yield_pct": 2.8,
+    "use_bond_yield_adjust": true,
+    "max_pe_for_iv": 15.0,
+    "defensive_pe_for_bear": 10.0,
+    "graham_number_pe": 15.0,
+    "graham_number_pb": 1.5
   },
   "position": {
     "single_name_cap_pct": 20,

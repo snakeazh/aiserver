@@ -45,12 +45,36 @@ def cmd_value(args: argparse.Namespace) -> int:
 
 def _print_plain(v: dict[str, Any]) -> None:
     meta = v["meta"]
+    g = v.get("graham") or {}
     print(f"=== {meta['name']}（{meta['code']}）价值快照 ===")
     print(f"基线版本: {meta['version']}  as_of={meta['as_of']}")
     if v.get("price") is not None:
-        print(f"现价: {v['price']:.2f}  主情景区位: {v.get('primary_zone')}  安全边际: {v.get('primary_mos_pct')}%")
-        print(f"现价隐含「合理中轴」所需净利: {v.get('implied_np_for_fair_mid_yi')} 亿元")
+        print(
+            f"现价: {v['price']:.2f}  | 辅助PE带区位: {v.get('primary_zone')}  "
+            f"(相对基准中轴 MOS {v.get('primary_mos_pct')}%)"
+        )
     print()
+    print("--- 格雷厄姆安全边际（买入硬门槛）---")
+    print(
+        f"归一化EPS: {g.get('normalized_eps')}（{'/'.join(g.get('normalized_eps_periods') or [])}）  "
+        f"乘数: {g.get('multiplier', {}).get('capped_multiplier')}×"
+    )
+    print(
+        f"V_graham: {g.get('v_graham')}  V_bear: {g.get('v_bear')}  "
+        f"→ Appraised V: {g.get('appraised_v')}（取自 {g.get('appraised_v_source')}）"
+    )
+    print(
+        f"要求MOS: {g.get('required_mos_pct')}%  买入上限 P*: {g.get('buy_ceiling')}  "
+        f"Graham Number: {g.get('graham_number')}"
+    )
+    if g.get("actual_mos_pct") is not None:
+        print(
+            f"实际MOS: {g.get('actual_mos_pct')}%  状态: {g.get('status')}  "
+            f"可加仓: {'是' if g.get('can_buy') else '否'}  "
+            f"距买入上限: {g.get('gap_to_buy_ceiling')}"
+        )
+    print()
+    print("--- 辅助：价差情景 PE 带 ---")
     for key in ("bear", "base", "bull"):
         sc = v["scenarios"][key]
         b = sc["bands"]
@@ -71,7 +95,8 @@ def _print_plain(v: dict[str, Any]) -> None:
     hint = v.get("position_hint")
     if hint:
         print(
-            f"仓位提示: {hint['action']} | 相对单票上限目标 {hint['target_of_single_cap_pct_range'][0]}"
+            f"仓位提示: {hint['action']} | 格雷厄姆 {hint.get('graham_status')} | "
+            f"相对单票上限目标 {hint['target_of_single_cap_pct_range'][0]}"
             f"–{hint['target_of_single_cap_pct_range'][1]}%"
             f"（单票上限 {hint['single_name_cap_pct']}%）"
         )
