@@ -1,0 +1,8 @@
+{
+  "as_of": "2026-07-20",
+  "source": "手工录入示例（请用公开报价更新）",
+  "pe_yuan_per_ton": 7800,
+  "pp_yuan_per_ton": 7600,
+  "coal_yuan_per_ton": 700,
+  "notes": "数字为体系占位示例。更新后重新运行 snapshot/value。"
+}

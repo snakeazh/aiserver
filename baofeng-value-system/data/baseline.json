@@ -1,0 +1,103 @@
+{
+  "meta": {
+    "code": "600989",
+    "name": "宝丰能源",
+    "market": "SH",
+    "secid": "1.600989",
+    "currency": "CNY",
+    "as_of": "2026-07-24",
+    "version": "2026.07.1",
+    "notes": "基线来自2025年报与2026一季报公开数据及体系内假设，非投资建议。"
+  },
+  "shares": {
+    "total_shares_yi": 73.3336,
+    "comment": "总股本约73.3336亿股（与行情接口一致，单位：亿股）"
+  },
+  "financials": {
+    "annual": [
+      {
+        "period": "2024",
+        "revenue_yi": 329.83,
+        "net_profit_yi": 63.38,
+        "gross_margin_pct": 33.15,
+        "roe_pct": 15.55,
+        "eps": 0.87
+      },
+      {
+        "period": "2025",
+        "revenue_yi": 480.38,
+        "net_profit_yi": 113.5,
+        "gross_margin_pct": 35.92,
+        "roe_pct": 24.84,
+        "eps": 1.56
+      }
+    ],
+    "quarterly": [
+      {
+        "period": "2025Q1",
+        "revenue_yi": 107.71,
+        "net_profit_yi": 24.37,
+        "gross_margin_pct": 35.36,
+        "roe_pct": 5.51,
+        "eps": 0.33
+      },
+      {
+        "period": "2026Q1",
+        "revenue_yi": 132.37,
+        "net_profit_yi": 36.61,
+        "gross_margin_pct": 37.4,
+        "roe_pct": 7.28,
+        "eps": 0.5
+      }
+    ]
+  },
+  "capacity": {
+    "olefin_wan_tons": 520,
+    "comment": "烯烃总产能约520万吨/年",
+    "ningdong_phase4_wan_tons": 50,
+    "ningdong_phase4_eta": "2026年底"
+  },
+  "earnings_bridge": {
+    "base_volume_wan_tons": 500,
+    "comment": "销量假设约500万吨（接近2025满产销）；吨净利×万吨/10000=亿元",
+    "other_net_profit_yi": 8.0,
+    "scenarios": {
+      "bear": {
+        "label": "悲观",
+        "net_per_ton_yuan": 2200,
+        "description": "价差收窄、需求偏弱 → 约118亿净利量级"
+      },
+      "base": {
+        "label": "基准",
+        "net_per_ton_yuan": 3000,
+        "description": "高景气中枢、满产销 → 约158亿，贴近一致预期中枢"
+      },
+      "bull": {
+        "label": "乐观",
+        "net_per_ton_yuan": 3600,
+        "description": "油强煤稳、吨利扩张 → 约188亿"
+      }
+    }
+  },
+  "pe_bands": {
+    "cheap_max": 10,
+    "fair_min": 10,
+    "fair_max": 15,
+    "rich_min": 15,
+    "rich_max": 20,
+    "bubble_min": 20
+  },
+  "position": {
+    "single_name_cap_pct": 20,
+    "tranche_default": 4
+  },
+  "spread_model": {
+    "coal_weight_k": 1.6,
+    "comment": "简易价差 = 0.5*(PE+PP) - k*煤价；k 为吨烯烃折煤系数代理，需按实际单耗校准"
+  },
+  "consensus_ref": {
+    "net_profit_2026e_yi_low": 145,
+    "net_profit_2026e_yi_high": 175,
+    "source": "公开研报区间汇总（约2026年4–5月），仅作对照"
+  }
+}
