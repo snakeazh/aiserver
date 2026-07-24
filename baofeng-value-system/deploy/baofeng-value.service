@@ -1,0 +1,20 @@
+[Unit]
+Description=Baofeng Energy Value Investing Dashboard
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/baofeng-value-system
+Environment=PYTHONPATH=/opt/baofeng-value-system
+Environment=PATH=/opt/baofeng-value-system/.venv/bin:/usr/bin
+ExecStart=/opt/baofeng-value-system/.venv/bin/python -m src.cli serve --host 0.0.0.0 --port 8765
+Restart=on-failure
+RestartSec=5
+User=root
+
+# 若使用非 root 用户，改为：
+# User=ubuntu
+# 并保证该用户对 WorkingDirectory 有写权限（价差录入）
+
+[Install]
+WantedBy=multi-user.target

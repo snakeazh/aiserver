@@ -1,0 +1,11 @@
+services:
+  baofeng-value:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: baofeng-value
+    ports:
+      - "8765:8765"
+    volumes:
+      - ../data:/app/data
+    restart: unless-stopped
