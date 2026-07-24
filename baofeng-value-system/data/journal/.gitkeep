@@ -1,0 +1,2 @@
+# 决策日志目录：每笔买卖记录一份 JSON / Markdown
+# 建议字段：date, zone, spread_state, price, action, reason, review_on

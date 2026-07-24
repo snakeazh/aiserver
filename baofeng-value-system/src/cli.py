@@ -1,0 +1,121 @@
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from typing import Any
+
+from .fetcher import fetch_market_bundle
+from .paths import JOURNAL_DIR, save_json
+from .valuation import build_valuation
+
+
+def _print_json(payload: Any) -> None:
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
+
+
+def cmd_snapshot(args: argparse.Namespace) -> int:
+    market = fetch_market_bundle(offline=args.offline)
+    price = None
+    if market.get("quote") and market["quote"].get("price"):
+        price = float(market["quote"]["price"])
+    valuation = build_valuation(price=price, offline_price=args.assume_price)
+    payload = {"market": market, "valuation": valuation}
+    if args.save:
+        out = JOURNAL_DIR / "latest_snapshot.json"
+        save_json(out, payload)
+        print(f"已写入 {out}", file=sys.stderr)
+    _print_json(payload)
+    return 0
+
+
+def cmd_value(args: argparse.Namespace) -> int:
+    price = args.price
+    if price is None and not args.offline:
+        market = fetch_market_bundle(offline=False)
+        if market.get("quote") and market["quote"].get("price"):
+            price = float(market["quote"]["price"])
+    valuation = build_valuation(price=price, offline_price=args.assume_price or 23.38)
+    if args.plain:
+        _print_plain(valuation)
+    else:
+        _print_json(valuation)
+    return 0
+
+
+def _print_plain(v: dict[str, Any]) -> None:
+    meta = v["meta"]
+    print(f"=== {meta['name']}（{meta['code']}）价值快照 ===")
+    print(f"基线版本: {meta['version']}  as_of={meta['as_of']}")
+    if v.get("price") is not None:
+        print(f"现价: {v['price']:.2f}  主情景区位: {v.get('primary_zone')}  安全边际: {v.get('primary_mos_pct')}%")
+        print(f"现价隐含「合理中轴」所需净利: {v.get('implied_np_for_fair_mid_yi')} 亿元")
+    print()
+    for key in ("bear", "base", "bull"):
+        sc = v["scenarios"][key]
+        b = sc["bands"]
+        line = (
+            f"[{sc['label']}] 净利 {sc['net_profit_yi']} 亿 | "
+            f"低估≤{b['cheap_max']}  合理 {b['fair_min']}–{b['fair_max']} "
+            f"(中轴 {b['fair_mid']})  偏贵≤{b['rich_max']}"
+        )
+        if "zone" in sc:
+            line += f" | 现价区位 {sc['zone']}  MOS {sc['margin_of_safety_pct']}%"
+        print(line)
+    sp = v.get("spread") or {}
+    print()
+    if sp.get("available"):
+        print(f"价差指数: {sp['spread_index']}（{sp['state']}） as_of={sp.get('as_of')}")
+    else:
+        print("价差: 未录入或不可用")
+    hint = v.get("position_hint")
+    if hint:
+        print(
+            f"仓位提示: {hint['action']} | 相对单票上限目标 {hint['target_of_single_cap_pct_range'][0]}"
+            f"–{hint['target_of_single_cap_pct_range'][1]}%"
+            f"（单票上限 {hint['single_name_cap_pct']}%）"
+        )
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    from .api import app
+
+    uvicorn.run(app, host=args.host, port=args.port, log_level="info")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="baofeng-value", description="宝丰能源价值投资体系 CLI")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    s = sub.add_parser("snapshot", help="行情+资金+估值快照")
+    s.add_argument("--offline", action="store_true")
+    s.add_argument("--assume-price", type=float, default=None)
+    s.add_argument("--save", action="store_true")
+    s.set_defaults(func=cmd_snapshot)
+
+    v = sub.add_parser("value", help="打印估值区间")
+    v.add_argument("--offline", action="store_true")
+    v.add_argument("--price", type=float, default=None)
+    v.add_argument("--assume-price", type=float, default=None)
+    v.add_argument("--plain", action="store_true", help="人类可读输出")
+    v.set_defaults(func=cmd_value)
+
+    srv = sub.add_parser("serve", help="启动 Web 看板")
+    srv.add_argument("--host", default="127.0.0.1")
+    srv.add_argument("--port", type=int, default=8765)
+    srv.set_defaults(func=cmd_serve)
+
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
