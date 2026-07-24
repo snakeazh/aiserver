@@ -78,6 +78,19 @@ function renderGraham(g) {
   $("#graham-hint").innerHTML = `<span class="${pillClass(kind)}" style="margin-right:0.5rem">${status || "—"}</span>${msg}`;
 }
 
+function renderH1Preview(h1) {
+  const el = $("#h1-hint");
+  if (!h1?.available) {
+    el.textContent = "暂无半年报预告数据";
+    return;
+  }
+  el.innerHTML =
+    `<strong>2026H1预告</strong> 归母净利 <span class="num">${fmt(h1.net_profit_yi_low, 0)}–${fmt(h1.net_profit_yi_high, 0)}</span> 亿` +
+    `（中枢 ${fmt(h1.net_profit_yi_mid, 1)}）· Q2约 ${fmt(h1.q2_net_profit_yi_low, 1)}–${fmt(h1.q2_net_profit_yi_high, 1)} 亿` +
+    ` · 简单年化 ${fmt(h1.simple_annualized_mid_yi, 0)} 亿` +
+    `<div class="meta-line" style="margin-top:0.35rem">${h1.graham_note}</div>`;
+}
+
 function renderScenarios(scenarios) {
   const body = $("#scenario-body");
   body.innerHTML = "";
@@ -185,6 +198,7 @@ function paintValuation(payload) {
   paintFlowSignal(market?.flow);
   paintSpread(v.spread);
   renderGraham(g);
+  renderH1Preview(v.h1_preview);
   renderBands(v.scenarios.base.bands);
   renderScenarios(v.scenarios);
   renderFlow(market?.flow);

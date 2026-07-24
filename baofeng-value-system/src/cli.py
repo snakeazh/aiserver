@@ -73,6 +73,20 @@ def _print_plain(v: dict[str, Any]) -> None:
             f"可加仓: {'是' if g.get('can_buy') else '否'}  "
             f"距买入上限: {g.get('gap_to_buy_ceiling')}"
         )
+    h1 = v.get("h1_preview") or {}
+    if h1.get("available"):
+        print()
+        print("--- 2026H1 业绩预告（景气参照，不抬高格雷厄姆V）---")
+        print(
+            f"归母净利 {h1['net_profit_yi_low']}–{h1['net_profit_yi_high']} 亿"
+            f"（中枢 {h1['net_profit_yi_mid']}）  YoY {h1.get('yoy_growth_pct_low')}%–{h1.get('yoy_growth_pct_high')}%"
+        )
+        print(
+            f"扣非 {h1.get('deducted_net_profit_yi_low')}–{h1.get('deducted_net_profit_yi_high')} 亿  "
+            f"Q2约 {h1.get('q2_net_profit_yi_low')}–{h1.get('q2_net_profit_yi_high')} 亿  "
+            f"简单年化中枢 {h1.get('simple_annualized_mid_yi')} 亿"
+        )
+        print(f"公告日 {h1.get('notice_date')}  |  {h1.get('graham_note')}")
     print()
     print("--- 辅助：价差情景 PE 带 ---")
     for key in ("bear", "base", "bull"):

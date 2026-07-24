@@ -219,6 +219,42 @@ def compute_graham(
     return result
 
 
+def summarize_h1_preview(baseline: dict[str, Any] | None = None) -> dict[str, Any]:
+    b = baseline or load_baseline()
+    preview = (b.get("financials") or {}).get("preview")
+    if not preview:
+        return {"available": False}
+    shares = b["shares"]["total_shares_yi"]
+    mid = float(preview["net_profit_yi_mid"])
+    low = float(preview["net_profit_yi_low"])
+    high = float(preview["net_profit_yi_high"])
+    # 半年销量近似按年假设的一半，反推隐含吨净利（仅示意）
+    volume_h1 = b["earnings_bridge"]["base_volume_wan_tons"] / 2.0
+    other_h1 = b["earnings_bridge"]["other_net_profit_yi"] / 2.0
+    implied_ton = round((mid - other_h1) * 10000.0 / volume_h1, 0) if volume_h1 else None
+    return {
+        "available": True,
+        "period": preview["period"],
+        "type": preview.get("type"),
+        "notice_date": preview.get("notice_date"),
+        "net_profit_yi_low": low,
+        "net_profit_yi_high": high,
+        "net_profit_yi_mid": mid,
+        "yoy_growth_pct_low": preview.get("yoy_growth_pct_low"),
+        "yoy_growth_pct_high": preview.get("yoy_growth_pct_high"),
+        "deducted_net_profit_yi_low": preview.get("deducted_net_profit_yi_low"),
+        "deducted_net_profit_yi_high": preview.get("deducted_net_profit_yi_high"),
+        "q2_net_profit_yi_low": preview.get("q2_net_profit_yi_low"),
+        "q2_net_profit_yi_high": preview.get("q2_net_profit_yi_high"),
+        "simple_annualized_mid_yi": round(mid * 2, 1),
+        "implied_h1_net_per_ton_yuan": implied_ton,
+        "h1_eps_mid": round(mid / shares, 3),
+        "drivers": preview.get("drivers") or [],
+        "source": preview.get("source"),
+        "graham_note": "半年报预告与简单年化仅作景气参照，不抬高格雷厄姆归一化EPS/Appraised V",
+    }
+
+
 def build_valuation(price: float | None = None, offline_price: float | None = None) -> dict[str, Any]:
     baseline = load_baseline()
     shares = baseline["shares"]["total_shares_yi"]
@@ -238,11 +274,13 @@ def build_valuation(price: float | None = None, offline_price: float | None = No
     px = price if price is not None else offline_price
     graham = compute_graham(px, scenario_views, baseline)
     spread = compute_spread(baseline=baseline)
+    h1_preview = summarize_h1_preview(baseline)
 
     result: dict[str, Any] = {
         "shares_yi": shares,
         "pe_bands": pe_bands,
         "scenarios": scenario_views,
+        "h1_preview": h1_preview,
         "consensus_ref": baseline.get("consensus_ref"),
         "capacity": baseline.get("capacity"),
         "financials": baseline.get("financials"),

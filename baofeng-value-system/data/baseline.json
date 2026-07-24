@@ -6,8 +6,8 @@
     "secid": "1.600989",
     "currency": "CNY",
     "as_of": "2026-07-24",
-    "version": "2026.07.2",
-    "notes": "基线来自2025年报与2026一季报公开数据及体系内假设；买入纪律以格雷厄姆安全边际为硬门槛。非投资建议。"
+    "version": "2026.07.3",
+    "notes": "已纳入2026半年度业绩预告（归母净利93–102亿）。格雷厄姆内在价值仍用历史归一化EPS与保守悲观情景，不用半年报年化高峰抬高买入价。非投资建议。"
   },
   "shares": {
     "total_shares_yi": 73.3336,
@@ -42,6 +42,14 @@
         "eps": 0.33
       },
       {
+        "period": "2025H1",
+        "revenue_yi": 228.2,
+        "net_profit_yi": 57.18,
+        "gross_margin_pct": 36.74,
+        "roe_pct": 12.74,
+        "eps": 0.78
+      },
+      {
         "period": "2026Q1",
         "revenue_yi": 132.37,
         "net_profit_yi": 36.61,
@@ -49,7 +57,26 @@
         "roe_pct": 7.28,
         "eps": 0.5
       }
-    ]
+    ],
+    "preview": {
+      "period": "2026H1",
+      "type": "业绩预增公告",
+      "notice_date": "2026-07-14",
+      "net_profit_yi_low": 93.0,
+      "net_profit_yi_high": 102.0,
+      "net_profit_yi_mid": 97.5,
+      "yoy_growth_pct_low": 62.65,
+      "yoy_growth_pct_high": 78.4,
+      "deducted_net_profit_yi_low": 87.0,
+      "deducted_net_profit_yi_high": 96.0,
+      "q2_net_profit_yi_low": 56.39,
+      "q2_net_profit_yi_high": 65.39,
+      "drivers": [
+        "内蒙古烯烃项目2025年达产后，2026H1产销量同比大幅增加",
+        "油煤价差走扩，烯烃产品盈利能力增强"
+      ],
+      "source": "《2026年半年度业绩预增公告》"
+    }
   },
   "capacity": {
     "olefin_wan_tons": 520,
@@ -59,23 +86,23 @@
   },
   "earnings_bridge": {
     "base_volume_wan_tons": 500,
-    "comment": "销量假设约500万吨（接近2025满产销）；吨净利×万吨/10000=亿元",
+    "comment": "销量假设约500万吨；情景已按2026H1预告（93–102亿）上修吨利中枢。吨净利×万吨/10000=亿元",
     "other_net_profit_yi": 8.0,
     "scenarios": {
       "bear": {
         "label": "悲观",
-        "net_per_ton_yuan": 2200,
-        "description": "价差收窄、需求偏弱 → 约118亿净利量级"
+        "net_per_ton_yuan": 2600,
+        "description": "H1已兑现后H2价差显著回吐 → 全年约138亿"
       },
       "base": {
         "label": "基准",
-        "net_per_ton_yuan": 3000,
-        "description": "高景气中枢、满产销 → 约158亿，贴近一致预期中枢"
+        "net_per_ton_yuan": 3400,
+        "description": "H1中枢外推、H2略收敛 → 全年约178亿"
       },
       "bull": {
         "label": "乐观",
-        "net_per_ton_yuan": 3600,
-        "description": "油强煤稳、吨利扩张 → 约188亿"
+        "net_per_ton_yuan": 3900,
+        "description": "油强煤稳延续、H2接近H1节奏 → 全年约203亿"
       }
     }
   },
@@ -89,7 +116,7 @@
   },
   "graham": {
     "required_mos_pct": 33.3,
-    "comment": "经典约1/3安全边际：买入上限 = Appraised V × (1 - required_mos_pct/100)",
+    "comment": "经典约1/3安全边际：买入上限 = Appraised V × (1 - required_mos_pct/100)。半年报预告再强也不用于抬高归一化EPS。",
     "normalized_eps_periods": ["2024", "2025"],
     "bps": 7.11,
     "bps_as_of": "2026Q1",
@@ -112,8 +139,11 @@
     "comment": "简易价差 = 0.5*(PE+PP) - k*煤价；k 为吨烯烃折煤系数代理，需按实际单耗校准"
   },
   "consensus_ref": {
-    "net_profit_2026e_yi_low": 145,
-    "net_profit_2026e_yi_high": 175,
-    "source": "公开研报区间汇总（约2026年4–5月），仅作对照"
+    "net_profit_2026e_yi_low": 160,
+    "net_profit_2026e_yi_high": 200,
+    "source": "结合2026H1预告93–102亿后的体系内对照区间（非正式一致预期）",
+    "h1_preview_mid_yi": 97.5,
+    "simple_annualized_mid_yi": 195.0,
+    "comment": "简单年化= H1中枢×2，仅作景气参照，不作格雷厄姆V"
   }
 }
