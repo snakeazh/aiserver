@@ -28,6 +28,8 @@ PYTHONPATH=. python -m src.cli value --plain     # 打印格雷厄姆闸门与�
 PYTHONPATH=. python -m src.cli serve             # 启动看板 http://127.0.0.1:8765
 ```
 
+部署到阿里云 ECS：见 [`deploy/README.md`](deploy/README.md)（需你提供公网 IP 与 SSH）。
+
 不联网时可用内置基线数据跑估值：
 
 ```bash
